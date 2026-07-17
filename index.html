@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>هشدار سشن‌های فارکس</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a2a 0%, #1a1a4e 50%, #2a1a5e 100%);
+            min-height: 100vh;
+            color: white;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            max-width: 500px;
+            width: 100%;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            padding: 25px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .header h1 {
+            font-size: 24px;
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 900;
+        }
+        .header p {
+            color: #aaa;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        .session-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .session-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.08);
+            transition: 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .session-card.active {
+            border-color: #ffd700;
+            box-shadow: 0 0 30px rgba(255,215,0,0.2);
+            background: rgba(255,215,0,0.1);
+        }
+        .session-card.active::before {
+            content: '🔴';
+            position: absolute;
+            top: 5px;
+            right: 10px;
+            font-size: 12px;
+            animation: blink 1s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        .session-name {
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+        .session-name .flag { font-size: 20px; }
+        .session-time {
+            font-size: 20px;
+            font-weight: 900;
+            color: #ffd700;
+            direction: ltr;
+        }
+        .session-status {
+            font-size: 12px;
+            margin-top: 5px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+        .status-active {
+            background: #00c853;
+            color: white;
+            animation: pulse 1.5s infinite;
+        }
+        .status-inactive {
+            background: #555;
+            color: #aaa;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(0.95); }
+        }
+        .next-session {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 15px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .next-session h3 {
+            color: #aaa;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+        .next-session .name {
+            font-size: 20px;
+            font-weight: bold;
+            color: #ffd700;
+        }
+        .next-session .timer {
+            font-size: 36px;
+            font-weight: 900;
+            color: white;
+            font-family: 'Courier New', monospace;
+            margin: 5px 0;
+            direction: ltr;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            color: white;
+        }
+        .btn-alert {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+        }
+        .btn-alert:hover { transform: scale(1.05); }
+        .btn-alert.active { background: #ffd700; color: #1a1a4e; }
+        .btn-alert.off { background: #555; }
+        .btn-sound {
+            background: linear-gradient(135deg, #4a69bd, #1e3799);
+        }
+        .btn-sound:hover { transform: scale(1.05); }
+        .btn-sound.off { background: #555; }
+        .footer {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 12px;
+            color: #666;
+        }
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 12px;
+            font-size: 16px;
+            display: none;
+            z-index: 999;
+            text-align: center;
+            max-width: 90%;
+            border: 1px solid rgba(255,215,0,0.3);
+        }
+        .toast.show {
+            display: block;
+            animation: slideUp 0.5s ease;
+        }
+        @keyframes slideUp {
+            from { transform: translateX(-50%) translateY(50px); opacity: 0; }
+            to { transform: translateX(-50%) translateY(0); opacity: 1; }
+        }
+        .session-card .progress {
+            width: 100%;
+            height: 3px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+        .session-card .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #ffd700, #ffaa00);
+            border-radius: 2px;
+            width: 0%;
+            transition: width 1s linear;
+        }
+        @media (max-width: 400px) {
+            .session-grid { gap: 8px; }
+            .session-card { padding: 12px; }
+            .session-time { font-size: 16px; }
+            .next-session .timer { font-size: 28px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="app">
+    <div class="header">
+        <h1>📊 هشدار سشن‌های فارکس</h1>
+        <p>سشن‌های معاملاتی + هشدار صوتی</p>
+    </div>
+
+    <div class="session-grid" id="sessionGrid">
+        <!-- سشن‌ها با جاوااسکریپت ساخته می‌شوند -->
+    </div>
+
+    <div class="next-session">
+        <h3>⏳ زمان تا شروع سشن بعدی</h3>
+        <div class="name" id="nextSessionName">---</div>
+        <div class="timer" id="nextSessionTimer">--:--:--</div>
+    </div>
+
+    <div class="controls">
+        <button class="btn btn-alert active" id="alertToggle">🔔 هشدار: روشن</button>
+        <button class="btn btn-sound" id="soundTest">🔊 تست صدا</button>
+    </div>
+
+    <div class="footer">
+        ساخته شده با ❤️ برای معامله‌گران فارکس
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// تنظیمات سشن‌های فارکس (به وقت ایران - UTC+3:30)
+// ============================================================
+const SESSIONS = [
+    { id: 'sydney', name: 'سیدنی', flag: '🇦🇺', start: 1, end: 9, color: '#00b894' },
+    { id: 'tokyo', name: 'توکیو', flag: '🇯🇵', start: 4, end: 12, color: '#fd79a8' },
+    { id: 'london', name: 'لندن', flag: '🇬🇧', start: 10, end: 18, color: '#0984e3' },
+    { id: 'newyork', name: 'نیویورک', flag: '🇺🇸', start: 15, end: 23, color: '#fdcb6e' }
+];
+
+// ============================================================
+// متغیرهای اصلی
+// ============================================================
+let alertEnabled = true;
+let alertSound = null;
+let toastTimer = null;
+let timerInterval = null;
+let sessionInterval = null;
+
+// ============================================================
+// راه‌اندازی اولیه
+// ============================================================
+document.addEventListener('DOMContentLoaded', function() {
+    // ساخت سشن‌ها
+    renderSessions();
+    
+    // بارگذاری صدا
+    loadSound();
+    
+    // شروع تایمرها
+    updateTimers();
+    timerInterval = setInterval(updateTimers, 1000);
+    sessionInterval = setInterval(checkSessions, 10000);
+    
+    // رویدادهای دکمه‌ها
+    document.getElementById('alertToggle').addEventListener('click', toggleAlert);
+    document.getElementById('soundTest').addEventListener('click', testSound);
+    
+    // بررسی اولیه سشن‌ها
+    setTimeout(checkSessions, 2000);
+});
+
+// ============================================================
+// توابع اصلی
+// ============================================================
+
+// ساخت کارت‌های سشن
+function renderSessions() {
+    const grid = document.getElementById('sessionGrid');
+    grid.innerHTML = '';
+    SESSIONS.forEach(session => {
+        const card = document.createElement('div');
+        card.className = 'session-card';
+        card.id = `card-${session.id}`;
+        card.innerHTML = `
+            <div class="session-name"><span class="flag">${session.flag}</span> ${session.name}</div>
+            <div class="session-time" id="time-${session.id}">--:--</div>
+            <div class="session-status" id="status-${session.id}">⏳ در حال بررسی</div>
+            <div class="progress"><div class="progress-bar" id="progress-${session.id}"></div></div>
+        `;
+        grid.appendChild(card);
+    });
+}
+
+// بارگذاری صدای هشدار
+function loadSound() {
+    try {
+        // استفاده از Web Audio API برای تولید صدای ساده
+        alertSound = new Audio();
+        alertSound.src = 'data:audio/wav;base64,UklGRlwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVoAAACAgICAf39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f38='; // بیپ ساده
+        alertSound.volume = 0.8;
+    } catch(e) {
+        console.log('صدا پشتیبانی نمی‌شود');
+    }
+}
+
+// پخش صدای هشدار
+function playAlert() {
+    if (!alertEnabled) return;
+    try {
+        if (alertSound) {
+            alertSound.currentTime = 0;
+            alertSound.play().catch(() => {});
+        }
+        // ویبره گوشی (اگر پشتیبانی کند)
+        if (navigator.vibrate) {
+            navigator.vibrate([200, 100, 200]);
+        }
+        showToast('🔔 هشدار! سشن فعال شد!');
+    } catch(e) {
+        console.log('خطا در پخش صدا');
+    }
+}
+
+// تست صدا
+function testSound() {
+    playAlert();
+    showToast('🔊 تست صدا انجام شد');
+}
+
+// تغییر وضعیت هشدار
+function toggleAlert() {
+    alertEnabled = !alertEnabled;
+    const btn = document.getElementById('alertToggle');
+    if (alertEnabled) {
+        btn.textContent = '🔔 هشدار: روشن';
+        btn.className = 'btn btn-alert active';
+        showToast('🔔 هشدار فعال شد');
+    } else {
+        btn.textContent = '🔕 هشدار: خاموش';
+        btn.className = 'btn btn-alert off';
+        showToast('🔕 هشدار غیرفعال شد');
+    }
+}
+
+// نمایش پیام toast
+function showToast(message) {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.className = 'toast show';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toast.className = 'toast';
+    }, 3500);
+}
+
+// ============================================================
+// محاسبه زمان و وضعیت سشن‌ها
+// ============================================================
+
+function getCurrentTime() {
+    const now = new Date();
+    // زمان ایران = UTC+3:30
+    const iranOffset = 3.5 * 60 * 60 * 1000;
+    const utc = now.getTime() + (now.getTimezoneOffset() * 60 * 1000);
+    return new Date(utc + iranOffset);
+}
+
+function getHourMinutes(date) {
+    const h = String(date.getHours()).padStart(2, '0');
+    const m = String(date.getMinutes()).padStart(2, '0');
+    return `${h}:${m}`;
+}
+
+function getTimeInMinutes(date) {
+    return date.getHours() * 60 + date.getMinutes();
+}
+
+function getSessionStatus(session) {
+    const now = getCurrentTime();
+    const currentMinutes = getTimeInMinutes(now);
+    const start = session.start * 60;
+    const end = session.end * 60;
+    
+    const isActive = currentMinutes >= start && currentMinutes < end;
+    
+    // محاسبه زمان باقی‌مانده تا پایان سشن
+    let remaining = 0;
+    if (isActive) {
+        remaining = end - currentMinutes;
+    }
+    
+    // محاسبه پیشرفت سشن
+    let progress = 0;
+    if (isActive) {
+        progress = ((currentMinutes - start) / (end - start)) * 100;
+    } else if (currentMinutes < start) {
+        progress = 0;
+    } else {
+        progress = 100;
+    }
+    
+    return { isActive, remaining, progress };
+}
+
+function getNextSession() {
+    const now = getCurrentTime();
+    const currentMinutes = getTimeInMinutes(now);
+    
+    let next = null;
+    let minDiff = Infinity;
+    
+    SESSIONS.forEach(session => {
+        const start = session.start * 60;
+        let diff = start - currentMinutes;
+        if (diff < 0) diff += 24 * 60;
+        if (diff < minDiff) {
+            minDiff = diff;
+            next = { ...session, diff };
+        }
+    });
+    
+    return next;
+}
+
+// ============================================================
+// بروزرسانی تایمرها و وضعیت‌ها
+// ============================================================
+
+function updateTimers() {
+    const now = getCurrentTime();
+    
+    // بروزرسانی هر سشن
+    SESSIONS.forEach(session => {
+        const status = getSessionStatus(session);
+        const timeEl = document.getElementById(`time-${session.id}`);
+        const statusEl = document.getElementById(`status-${session.id}`);
+        const cardEl = document.getElementById(`card-${session.id}`);
+        const progressEl = document.getElementById(`progress-${session.id}`);
+        
+        if (timeEl) {
+            timeEl.textContent = `${session.start}:00 - ${session.end}:00`;
+        }
+        
+        if (statusEl) {
+            if (status.isActive) {
+                statusEl.textContent = `🟢 فعال (${status.remaining} دقیقه)`;
+                statusEl.className = 'session-status status-active';
+            } else {
+                const next = getNextSession();
+                if (next && next.id === session.id) {
+                    const startMin = session.start * 60;
+                    const currentMin = getTimeInMinutes(now);
+                    let diff = startMin - currentMin;
+                    if (diff < 0) diff += 24 * 60;
+                    const hours = Math.floor(diff / 60);
+                    const mins = diff % 60;
+                    statusEl.textContent = `⏳ شروع در ${hours}h ${mins}m`;
+                } else {
+                    statusEl.textContent = '⚪ غیرفعال';
+                }
+                statusEl.className = 'session-status status-inactive';
+            }
+        }
+        
+        if (cardEl) {
+            if (status.isActive) {
+                cardEl.classList.add('active');
+            } else {
+                cardEl.classList.remove('active');
+            }
+        }
+        
+        if (progressEl) {
+            progressEl.style.width = `${Math.min(status.progress, 100)}%`;
+        }
+    });
+    
+    // بروزرسانی سشن بعدی
+    const next = getNextSession();
+    if (next) {
+        document.getElementById('nextSessionName').textContent = 
+            `${next.flag} ${next.name}`;
+        
+        const hours = Math.floor(next.diff / 60);
+        const mins = next.diff % 60;
+        const secs = 0;
+        document.getElementById('nextSessionTimer').textContent = 
+            `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+}
+
+// ============================================================
+// بررسی تغییرات سشن‌ها (برای هشدار)
+// ============================================================
+
+let previousActiveSessions = [];
+
+function checkSessions() {
+    const now = getCurrentTime();
+    const currentMinutes = getTimeInMinutes(now);
+    
+    let activeSessions = [];
+    
+    SESSIONS.forEach(session => {
+        const start = session.start * 60;
+        const end = session.end * 60;
+        if (currentMinutes >= start && currentMinutes < end) {
+            activeSessions.push(session.id);
+        }
+    });
+    
+    // بررسی سشن‌های تازه فعال شده
+    activeSessions.forEach(id => {
+        if (!previousActiveSessions.includes(id)) {
+            // سشن جدید فعال شده!
+            const session = SESSIONS.find(s => s.id === id);
+            if (session) {
+                playAlert();
+                showToast(`🔔 سشن ${session.flag} ${session.name} شروع شد!`);
+            }
+        }
+    });
+    
+    previousActiveSessions = activeSessions;
+}
+
+// ============================================================
+// پشتیبانی از حالت آفلاین (Service Worker) - برای PWA
+// ============================================================
+if ('serviceWorker' in navigator) {
+    // ثبت service worker برای PWA
+}
+</script>
+</body>
+</html>
