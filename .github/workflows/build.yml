@@ -11,17 +11,17 @@ jobs:
     
     steps:
     - name: دریافت کدها
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4
     
     - name: نصب Node.js
-      uses: actions/setup-node@v3
+      uses: actions/setup-node@v4
       with:
-        node-version: 18
+        node-version: 20
     
     - name: نصب Capacitor
       run: |
-        npm install -g @capacitor/cli
-        npm install @capacitor/core @capacitor/android
+        npm install -g @capacitor/cli@latest
+        npm install @capacitor/core@latest @capacitor/android@latest
     
     - name: نصب وابستگی‌های پروژه
       run: npm install
@@ -45,7 +45,7 @@ jobs:
         ./gradlew assembleDebug
     
     - name: آپلود APK
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v4   # ← این خط را عوض کردیم
       with:
         name: forex-session-alert
         path: android/app/build/outputs/apk/debug/app-debug.apk
